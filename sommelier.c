@@ -488,6 +488,8 @@ static void sl_internal_xdg_surface_configure(void* data,
 
     sl_configure_window(window);
 
+    host_surface->defer_commits_until_configure = 0;
+
     if (sl_process_pending_configure_acks(window, host_surface)) {
       if (host_surface)
         wl_surface_commit(host_surface->proxy);

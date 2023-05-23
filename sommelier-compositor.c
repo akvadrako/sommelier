@@ -618,7 +618,8 @@ static void sl_host_surface_commit(struct wl_client* client,
     wl_list_for_each(window, &host->ctx->windows, link) {
       if (window->host_surface_id == wl_resource_get_id(resource)) {
         if (window->xdg_surface) {
-          wl_surface_commit(host->proxy);
+          if (!host->defer_commits_until_configure)
+            wl_surface_commit(host->proxy);
           if (host->contents_width && host->contents_height)
             window->realized = 1;
         }
@@ -806,6 +807,7 @@ static void sl_compositor_create_host_surface(struct wl_client* client,
   host_surface->current_buffer = NULL;
   wl_list_init(&host_surface->released_buffers);
   wl_list_init(&host_surface->busy_buffers);
+  host_surface->defer_commits_until_configure = 1;
   host_surface->resource = wl_resource_create(
       client, &wl_surface_interface, wl_resource_get_version(resource), id);
   wl_resource_set_implementation(host_surface->resource,

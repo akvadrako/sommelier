@@ -3558,7 +3558,9 @@ static void sl_print_usage() {
       "  --drm-device=DEVICE\t\tDRM device to use\n"
       "  --glamor\t\t\tUse glamor to accelerate X11 clients\n"
       "  --fullscreen-mode=MODE\tDefault fullscreen behavior (immersive,"
-      " plain)\n");
+      " plain)\n"
+      "  --output-scales=SCALE_LIST\tOverride scale factors of outputs received from WM\n"
+      "\t\t\t\t(OUTPUT_NAME=SCALE[,OUTPUT_NAME=SCALE...])\n");
 }
 
 static const char* sl_arg_value(const char* arg) {
@@ -3622,6 +3624,7 @@ int main(int argc, char** argv) {
       .frame_color = 0xffffffff,
       .dark_frame_color = 0xff000000,
       .fullscreen_mode = ZAURA_SURFACE_FULLSCREEN_MODE_IMMERSIVE,
+      .overridden_output_scales = NULL,
       .default_seat = NULL,
       .selection_window = XCB_WINDOW_NONE,
       .selection_owner = XCB_WINDOW_NONE,
@@ -3694,6 +3697,7 @@ int main(int argc, char** argv) {
       getenv("SOMMELIER_XWAYLAND_GL_DRIVER_PATH");
   const char* xauth_path = getenv("SOMMELIER_XAUTH_PATH");
   const char* xfont_path = getenv("SOMMELIER_XFONT_PATH");
+  const char* output_scales = getenv("SOMMELIER_OUTPUT_SCALES");
   const char* socket_name = "wayland-0";
   const char* runtime_dir;
   struct wl_event_loop* event_loop;
@@ -3777,6 +3781,8 @@ int main(int argc, char** argv) {
       xauth_path = sl_arg_value(arg);
     } else if (strstr(arg, "--x-font-path") == arg) {
       xfont_path = sl_arg_value(arg);
+    } else if (strstr(arg, "--output-scales") == arg) {
+      output_scales = sl_arg_value(arg);
     } else if (arg[0] == '-') {
       if (strcmp(arg, "--") == 0) {
         ctx.runprog = &argv[i + 1];
@@ -3790,6 +3796,8 @@ int main(int argc, char** argv) {
       break;
     }
   }
+
+  ctx.overridden_output_scales = output_scales;
 
   runtime_dir = getenv("XDG_RUNTIME_DIR");
   if (!runtime_dir) {

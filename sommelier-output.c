@@ -56,8 +56,33 @@ void sl_output_get_host_output_state(struct sl_host_output* host,
   // Optimistically, we will try to apply the scale that the user chose.
   // Failing that, we will use the scale set for this wl_output.
   double applied_scale = device_scale_factor * current_scale;
-  if (!host->ctx->aura_shell) {
-    applied_scale = host->scale_factor;
+
+  if (host->applied_scale < 0) {
+    if (!host->ctx->aura_shell) {
+      applied_scale = host->scale_factor;
+    }
+
+    if (host->ctx->overridden_output_scales) {
+      const char* scales = host->ctx->overridden_output_scales;
+      int output_name_size = strlen(host->name);
+      while (true) {
+        if (strncmp(scales, host->name, output_name_size) == 0 && scales[output_name_size] == '=') {
+          scales += output_name_size + 1;
+          applied_scale = strtod(scales, NULL);
+          fprintf(stderr, "Applied overridden scale %lf for output %s\n", applied_scale, host->name);
+          break;
+        }
+        scales = strstr(scales, ",");
+        if (scales == NULL) {
+          break;
+        }
+        ++scales;
+      }
+    }
+
+    host->applied_scale = applied_scale;
+  } else {
+    applied_scale = host->applied_scale;
   }
 
   int target_dpi = DEFACTO_DPI;
@@ -346,6 +371,7 @@ static void sl_bind_host_output(struct wl_client* client,
   host->preferred_scale = 1000;
   host->device_scale_factor = 1000;
   host->expecting_scale = 0;
+  host->applied_scale = -1;
   wl_list_insert(ctx->host_outputs.prev, &host->link);
   if (ctx->aura_shell) {
     host->expecting_scale = 1;

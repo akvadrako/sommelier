@@ -150,6 +150,7 @@ struct sl_context {
   uint32_t frame_color;
   uint32_t dark_frame_color;
   int fullscreen_mode;
+  const char* overridden_output_scales;
   struct sl_host_seat* default_seat;
   xcb_window_t selection_window;
   xcb_window_t selection_owner;
@@ -322,6 +323,7 @@ struct sl_host_output {
   int preferred_scale;
   int device_scale_factor;
   int expecting_scale;
+  double applied_scale;
   struct wl_list link;
 };
 

@@ -252,6 +252,7 @@ struct sl_host_surface {
   struct sl_output_buffer* current_buffer;
   struct wl_list released_buffers;
   struct wl_list busy_buffers;
+  int defer_commits_until_configure;
 };
 
 struct sl_host_region {

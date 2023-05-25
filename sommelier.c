@@ -64,9 +64,6 @@
 #ifndef SHM_DRIVER
 #error SHM_DRIVER must be defined
 #endif
-#ifndef VIRTWL_DEVICE
-#error VIRTWL_DEVICE must be defined
-#endif
 #ifndef PEER_CMD_PREFIX
 #error PEER_CMD_PREFIX must be defined
 #endif
@@ -487,6 +484,8 @@ static void sl_internal_xdg_surface_configure(void* data,
       host_surface = wl_resource_get_user_data(host_resource);
 
     sl_configure_window(window);
+
+    host_surface->defer_commits_until_configure = 0;
 
     if (sl_process_pending_configure_acks(window, host_surface)) {
       if (host_surface)
@@ -4009,9 +4008,6 @@ int main(int argc, char** argv) {
   assert(ctx.host_display);
 
   event_loop = wl_display_get_event_loop(ctx.host_display);
-
-  if (!virtwl_device)
-    virtwl_device = VIRTWL_DEVICE;
 
   if (virtwl_device) {
     struct virtwl_ioctl_new new_ctx = {

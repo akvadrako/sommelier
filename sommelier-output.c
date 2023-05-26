@@ -236,8 +236,22 @@ static void sl_output_scale(void* data,
   host->scale_factor = scale_factor;
 }
 
+static void sl_output_name(void* data,
+                           struct wl_output* output,
+                           const char* name) {
+  struct sl_host_output* host = wl_output_get_user_data(output);
+
+  free(host->name);
+  host->name = strdup(name);
+}
+
+static void sl_output_description(void *data,
+                                  struct wl_output *wl_output,
+                                  const char *description) {}
+
 static const struct wl_output_listener sl_output_listener = {
-    sl_output_geometry, sl_output_mode, sl_output_done, sl_output_scale};
+    sl_output_geometry, sl_output_mode, sl_output_done, sl_output_scale,
+    sl_output_name, sl_output_description};
 
 static void sl_aura_output_scale(void* data,
                                  struct zaura_output* output,
@@ -287,6 +301,7 @@ static void sl_destroy_host_output(struct wl_resource* resource) {
   wl_list_remove(&host->link);
   free(host->make);
   free(host->model);
+  free(host->name);
   free(host);
 }
 
@@ -320,6 +335,7 @@ static void sl_bind_host_output(struct wl_client* client,
   host->subpixel = WL_OUTPUT_SUBPIXEL_UNKNOWN;
   host->make = strdup("unknown");
   host->model = strdup("unknown");
+  host->name = NULL;
   host->transform = WL_OUTPUT_TRANSFORM_NORMAL;
   host->flags = 0;
   host->width = 1024;

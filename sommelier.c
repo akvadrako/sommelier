@@ -1130,7 +1130,7 @@ static void sl_registry_handler(void* data,
     assert(output);
     output->ctx = ctx;
     output->id = id;
-    output->version = MIN(3, version);
+    output->version = MIN(4, version);
     output->host_global = sl_output_global_create(output);
     wl_list_insert(&ctx->outputs, &output->link);
   } else if (strcmp(interface, "wl_seat") == 0) {

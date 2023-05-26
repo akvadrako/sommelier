@@ -311,6 +311,7 @@ struct sl_host_output {
   int subpixel;
   char* make;
   char* model;
+  char* name;
   int transform;
   uint32_t flags;
   int width;

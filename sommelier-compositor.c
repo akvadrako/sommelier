@@ -585,8 +585,12 @@ static void sl_host_surface_commit(struct wl_client* client,
         }
       }
 
-      wp_viewport_set_destination(host->viewport, ceil(width / scale),
-                                  ceil(height / scale));
+      if (!host->is_pointer) {
+        wp_viewport_set_destination(host->viewport, ceil(width / scale),
+                                    ceil(height / scale));
+      } else {
+        wl_surface_set_buffer_scale(host->proxy, host->ctx->pointer_scale);
+      }
     } else {
       wl_surface_set_buffer_scale(host->proxy, scale);
     }
@@ -808,6 +812,7 @@ static void sl_compositor_create_host_surface(struct wl_client* client,
   wl_list_init(&host_surface->released_buffers);
   wl_list_init(&host_surface->busy_buffers);
   host_surface->defer_commits_until_configure = 1;
+  host_surface->is_pointer = 0;
   host_surface->resource = wl_resource_create(
       client, &wl_surface_interface, wl_resource_get_version(resource), id);
   wl_resource_set_implementation(host_surface->resource,

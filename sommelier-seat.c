@@ -48,11 +48,16 @@ static void sl_host_pointer_set_cursor(struct wl_client* client,
                                        int32_t hotspot_y) {
   struct sl_host_pointer* host = wl_resource_get_user_data(resource);
   struct sl_host_surface* host_surface = NULL;
-  double scale = host->seat->ctx->scale;
+  double scale = host->seat->ctx->pointer_scale;
+
+  if (scale == 0)
+    scale = host->seat->ctx->scale;
 
   if (surface_resource) {
     host_surface = wl_resource_get_user_data(surface_resource);
     host_surface->has_role = 1;
+    if (host_surface->ctx->pointer_scale)
+      host_surface->is_pointer = 1;
     if (host_surface->contents_width && host_surface->contents_height)
       wl_surface_commit(host_surface->proxy);
   }

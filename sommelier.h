@@ -151,6 +151,7 @@ struct sl_context {
   uint32_t dark_frame_color;
   int fullscreen_mode;
   const char* overridden_output_scales;
+  int pointer_scale;
   struct sl_host_seat* default_seat;
   xcb_window_t selection_window;
   xcb_window_t selection_owner;
@@ -254,6 +255,7 @@ struct sl_host_surface {
   struct wl_list released_buffers;
   struct wl_list busy_buffers;
   int defer_commits_until_configure;
+  int is_pointer;
 };
 
 struct sl_host_region {

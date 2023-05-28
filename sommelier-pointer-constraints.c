@@ -61,9 +61,10 @@ static void sl_locked_pointer_set_cursor_position_hint(
     wl_fixed_t surface_x,
     wl_fixed_t surface_y) {
   struct sl_host_locked_pointer* host = wl_resource_get_user_data(resource);
+  double scale = host->ctx->scale;
 
-  zwp_locked_pointer_v1_set_cursor_position_hint(host->proxy, surface_x,
-                                                 surface_y);
+  zwp_locked_pointer_v1_set_cursor_position_hint(host->proxy, surface_x / scale,
+                                                 surface_y / scale);
 }
 
 static void sl_locked_pointer_set_region(struct wl_client* client,

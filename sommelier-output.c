@@ -56,8 +56,33 @@ void sl_output_get_host_output_state(struct sl_host_output* host,
   // Optimistically, we will try to apply the scale that the user chose.
   // Failing that, we will use the scale set for this wl_output.
   double applied_scale = device_scale_factor * current_scale;
-  if (!host->ctx->aura_shell) {
-    applied_scale = host->scale_factor;
+
+  if (host->applied_scale < 0) {
+    if (!host->ctx->aura_shell) {
+      applied_scale = host->scale_factor;
+    }
+
+    if (host->ctx->overridden_output_scales) {
+      const char* scales = host->ctx->overridden_output_scales;
+      int output_name_size = strlen(host->name);
+      while (true) {
+        if (strncmp(scales, host->name, output_name_size) == 0 && scales[output_name_size] == '=') {
+          scales += output_name_size + 1;
+          applied_scale = strtod(scales, NULL);
+          fprintf(stderr, "Applied overridden scale %lf for output %s\n", applied_scale, host->name);
+          break;
+        }
+        scales = strstr(scales, ",");
+        if (scales == NULL) {
+          break;
+        }
+        ++scales;
+      }
+    }
+
+    host->applied_scale = applied_scale;
+  } else {
+    applied_scale = host->applied_scale;
   }
 
   int target_dpi = DEFACTO_DPI;
@@ -236,8 +261,22 @@ static void sl_output_scale(void* data,
   host->scale_factor = scale_factor;
 }
 
+static void sl_output_name(void* data,
+                           struct wl_output* output,
+                           const char* name) {
+  struct sl_host_output* host = wl_output_get_user_data(output);
+
+  free(host->name);
+  host->name = strdup(name);
+}
+
+static void sl_output_description(void *data,
+                                  struct wl_output *wl_output,
+                                  const char *description) {}
+
 static const struct wl_output_listener sl_output_listener = {
-    sl_output_geometry, sl_output_mode, sl_output_done, sl_output_scale};
+    sl_output_geometry, sl_output_mode, sl_output_done, sl_output_scale,
+    sl_output_name, sl_output_description};
 
 static void sl_aura_output_scale(void* data,
                                  struct zaura_output* output,
@@ -287,6 +326,7 @@ static void sl_destroy_host_output(struct wl_resource* resource) {
   wl_list_remove(&host->link);
   free(host->make);
   free(host->model);
+  free(host->name);
   free(host);
 }
 
@@ -320,6 +360,7 @@ static void sl_bind_host_output(struct wl_client* client,
   host->subpixel = WL_OUTPUT_SUBPIXEL_UNKNOWN;
   host->make = strdup("unknown");
   host->model = strdup("unknown");
+  host->name = NULL;
   host->transform = WL_OUTPUT_TRANSFORM_NORMAL;
   host->flags = 0;
   host->width = 1024;
@@ -330,6 +371,7 @@ static void sl_bind_host_output(struct wl_client* client,
   host->preferred_scale = 1000;
   host->device_scale_factor = 1000;
   host->expecting_scale = 0;
+  host->applied_scale = -1;
   wl_list_insert(ctx->host_outputs.prev, &host->link);
   if (ctx->aura_shell) {
     host->expecting_scale = 1;
